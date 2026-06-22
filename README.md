@@ -1,6 +1,6 @@
 # workout-tracker-api
 Project : https://roadmap.sh/projects/fitness-workout-tracker
-A RESTful backend API for tracking gym workouts, built in C++. Features JWT authentication, full workout CRUD, exercise seeding, scheduled workouts, and progress reports.
+#A RESTful backend API for tracking gym workouts, built in C++. Features JWT authentication, full workout CRUD, exercise seeding, scheduled workouts, and progress reports.
 
 ## Stack
 
