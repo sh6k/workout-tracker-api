@@ -1,0 +1,24 @@
+cmake_minimum_required(VERSION 3.20)
+project(workout_tracker)
+
+set(CMAKE_CXX_STANDARD 17)
+
+include_directories(third_party third_party/sqlite)
+
+add_executable(workout_tracker
+    src/main.cpp
+    src/database.cpp
+    src/auth.cpp
+    src/workouts.cpp
+    third_party/sqlite/sqlite3.c
+)
+target_compile_definitions(workout_tracker PRIVATE _WIN32_WINNT=0x0A00)
+target_link_libraries(workout_tracker ws2_32)
+
+# Unit tests
+add_executable(run_tests
+    tests/test_main.cpp
+    third_party/sqlite/sqlite3.c
+)
+target_compile_definitions(run_tests PRIVATE _WIN32_WINNT=0x0A00)
+target_link_libraries(run_tests ws2_32)

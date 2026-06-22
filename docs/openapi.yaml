@@ -1,0 +1,264 @@
+openapi: 3.0.3
+info:
+  title: Workout Tracker API
+  description: REST API for managing workouts, exercises, and progress reports.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+
+    AuthResponse:
+      type: object
+      properties:
+        token:    { type: string }
+        user_id:  { type: integer }
+        username: { type: string }
+
+    Exercise:
+      type: object
+      properties:
+        id:           { type: integer }
+        name:         { type: string }
+        description:  { type: string }
+        category:     { type: string, enum: [strength, cardio, flexibility] }
+        muscle_group: { type: string }
+
+    WorkoutExerciseInput:
+      type: object
+      required: [exercise_id, sets, reps]
+      properties:
+        exercise_id: { type: integer }
+        sets:        { type: integer }
+        reps:        { type: integer }
+        weight_kg:   { type: number }
+        notes:       { type: string }
+
+    WorkoutInput:
+      type: object
+      required: [title]
+      properties:
+        title:        { type: string }
+        notes:        { type: string }
+        scheduled_at: { type: string, example: "2024-06-25 09:00" }
+        exercises:
+          type: array
+          items: { $ref: '#/components/schemas/WorkoutExerciseInput' }
+
+    WorkoutUpdate:
+      type: object
+      properties:
+        title:        { type: string }
+        notes:        { type: string }
+        scheduled_at: { type: string }
+        status:       { type: string, enum: [pending, completed] }
+
+    Workout:
+      type: object
+      properties:
+        id:           { type: integer }
+        title:        { type: string }
+        notes:        { type: string }
+        scheduled_at: { type: string }
+        status:       { type: string }
+        created_at:   { type: string }
+        exercises:
+          type: array
+          items: { $ref: '#/components/schemas/Exercise' }
+
+security:
+  - BearerAuth: []
+
+paths:
+  /ping:
+    get:
+      summary: Health check
+      security: []
+      responses:
+        '200':
+          description: pong
+
+  /api/auth/signup:
+    post:
+      summary: Create a new user account
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, email, password]
+              properties:
+                username: { type: string }
+                email:    { type: string }
+                password: { type: string, minLength: 6 }
+            example:
+              username: shak
+              email: shak@test.com
+              password: secret123
+      responses:
+        '201':
+          description: User created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '409':
+          description: Username or email already taken
+
+  /api/auth/login:
+    post:
+      summary: Log in and receive a JWT
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string }
+            example:
+              username: shak
+              password: secret123
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '401':
+          description: Invalid credentials
+
+  /api/exercises:
+    get:
+      summary: List all exercises
+      responses:
+        '200':
+          description: Array of exercises
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Exercise' }
+
+  /api/workouts:
+    get:
+      summary: List workouts (default pending, sorted by schedule)
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [pending, completed, all]
+          description: Filter by status (default pending)
+      responses:
+        '200':
+          description: Array of workouts
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Workout' }
+    post:
+      summary: Create a new workout
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WorkoutInput' }
+            example:
+              title: Push Day
+              scheduled_at: "2024-06-25 09:00"
+              exercises:
+                - exercise_id: 1
+                  sets: 4
+                  reps: 8
+                  weight_kg: 80
+      responses:
+        '201':
+          description: Workout created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  workout_id: { type: integer }
+                  message:    { type: string }
+
+  /api/workouts/report:
+    get:
+      summary: Report on completed workouts with total volume
+      responses:
+        '200':
+          description: Progress report
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  completed_workouts:      { type: integer }
+                  grand_total_volume_kg:   { type: number }
+                  workouts:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:              { type: integer }
+                        title:           { type: string }
+                        scheduled_at:    { type: string }
+                        exercise_count:  { type: integer }
+                        total_volume_kg: { type: number }
+
+  /api/workouts/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: integer }
+
+    get:
+      summary: Get a single workout with its exercises
+      responses:
+        '200':
+          description: Workout detail
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Workout' }
+        '404':
+          description: Not found
+
+    put:
+      summary: Update workout (title, notes, schedule, status)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WorkoutUpdate' }
+      responses:
+        '200':
+          description: Updated
+        '404':
+          description: Not found
+
+    delete:
+      summary: Delete a workout
+      responses:
+        '200':
+          description: Deleted
+        '404':
+          description: Not found
